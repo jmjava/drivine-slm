@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from drivine_runner.constants import RUNNER_VERSION
+from drivine_runner.paths import PathSafetyError, resolve_under
 from drivine_runner.extract import (
     ExtractionError,
     copy_fixture_tree,
@@ -32,7 +33,13 @@ def _sha256_text(text: str) -> str:
 
 def _run_file_checks(project_root: Path, checks: tuple[FileCheck, ...]) -> tuple[bool, str | None]:
     for check in checks:
-        target = project_root / check.path
+        raw = project_root / check.path
+        if raw.is_symlink():
+            return False, f"check file is a symlink: {check.path}"
+        try:
+            target = resolve_under(project_root, check.path)
+        except PathSafetyError as exc:
+            return False, str(exc)
         if not target.is_file():
             return False, f"check file missing: {check.path}"
         content = target.read_text(encoding="utf-8")

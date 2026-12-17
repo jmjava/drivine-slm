@@ -113,6 +113,24 @@ class TestDrivineRunner(unittest.TestCase):
             self.assertIn("symlink", str(ctx.exception))
             self.assertFalse((root / "dest" / "linked.txt").exists())
 
+    def test_file_check_refuses_symlink(self) -> None:
+        from drivine_runner.run import _run_file_checks
+        from drivine_runner.schema import FileCheck
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root / "secret.txt"
+            outside.write_text("secret\n", encoding="utf-8")
+            project = root / "project"
+            project.mkdir()
+            os.symlink(outside, project / "answer.txt")
+            ok, reason = _run_file_checks(
+                project,
+                (FileCheck(type="file_equals", path="answer.txt", expected_content="secret\n"),),
+            )
+        self.assertFalse(ok)
+        self.assertIn("symlink", reason or "")
+
     def test_schema_rejects_path_traversal_outputs(self) -> None:
         from drivine_runner.schema import TaskSpecError, validate_task_dict
 
