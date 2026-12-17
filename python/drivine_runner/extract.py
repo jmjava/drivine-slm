@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 import shutil
 from dataclasses import dataclass
@@ -117,13 +118,19 @@ def copy_fixture_tree(fixture_root: Path, dest: Path) -> None:
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
-    for src in sorted(fixture_root.rglob("*")):
-        rel = src.relative_to(fixture_root)
-        if ".." in rel.parts:
-            raise ExtractionError("fixture tree contains path traversal")
-        target = dest / rel
-        if src.is_dir():
-            target.mkdir(parents=True, exist_ok=True)
-        else:
+    for dirpath, dirnames, filenames in os.walk(fixture_root, followlinks=False):
+        current = Path(dirpath)
+        for name in list(dirnames):
+            entry = current / name
+            rel = entry.relative_to(fixture_root)
+            if ".." in rel.parts or entry.is_symlink():
+                raise ExtractionError(f"fixture symlink refused: {rel.as_posix()}")
+            (dest / rel).mkdir(parents=True, exist_ok=True)
+        for name in filenames:
+            entry = current / name
+            rel = entry.relative_to(fixture_root)
+            if ".." in rel.parts or entry.is_symlink():
+                raise ExtractionError(f"fixture symlink refused: {rel.as_posix()}")
+            target = dest / rel
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, target)
+            shutil.copy2(entry, target, follow_symlinks=False)

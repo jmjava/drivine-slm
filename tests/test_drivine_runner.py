@@ -41,6 +41,78 @@ class TestDrivineRunner(unittest.TestCase):
             with self.assertRaises(ExtractionError):
                 load_project_outputs(project, ("answer.txt",))
 
+    def test_schema_rejects_path_traversal_checks(self) -> None:
+        from drivine_runner.schema import TaskSpecError, validate_task_dict
+
+        data = json.loads((PILOT_QUERY / "task.json").read_text(encoding="utf-8"))
+        data["checks"][0]["path"] = "../escape.txt"
+        with self.assertRaises(TaskSpecError) as ctx:
+            validate_task_dict(data, task_path=PILOT_QUERY / "task.json")
+        self.assertIn("unsafe", str(ctx.exception))
+
+    def test_schema_rejects_path_traversal_fixture(self) -> None:
+        from drivine_runner.schema import TaskSpecError, validate_task_dict
+
+        data = json.loads((PILOT_QUERY / "task.json").read_text(encoding="utf-8"))
+        data["fixture_dir"] = "../outside"
+        with self.assertRaises(TaskSpecError) as ctx:
+            validate_task_dict(data, task_path=PILOT_QUERY / "task.json")
+        self.assertIn("unsafe", str(ctx.exception))
+
+    def test_schema_rejects_non_hex_sha256(self) -> None:
+        from drivine_runner.schema import TaskSpecError, validate_task_dict
+
+        data = json.loads((PILOT_QUERY / "task.json").read_text(encoding="utf-8"))
+        data["checks"] = [
+            {
+                "type": "file_sha256",
+                "path": "answer.txt",
+                "expected_sha256": "g" * 64,
+            }
+        ]
+        with self.assertRaises(TaskSpecError) as ctx:
+            validate_task_dict(data, task_path=PILOT_QUERY / "task.json")
+        self.assertIn("expected_sha256", str(ctx.exception))
+
+    def test_schema_rejects_duplicate_check_paths(self) -> None:
+        from drivine_runner.schema import TaskSpecError, validate_task_dict
+
+        data = json.loads((PILOT_QUERY / "task.json").read_text(encoding="utf-8"))
+        data["checks"] = [dict(data["checks"][0]), dict(data["checks"][0])]
+        with self.assertRaises(TaskSpecError) as ctx:
+            validate_task_dict(data, task_path=PILOT_QUERY / "task.json")
+        self.assertIn("duplicate check path", str(ctx.exception))
+
+    def test_schema_lowercases_sha256(self) -> None:
+        from drivine_runner.schema import validate_task_dict
+
+        data = json.loads((PILOT_QUERY / "task.json").read_text(encoding="utf-8"))
+        digest = "ab" * 32
+        data["checks"] = [
+            {
+                "type": "file_sha256",
+                "path": "answer.txt",
+                "expected_sha256": digest.upper(),
+            }
+        ]
+        spec = validate_task_dict(data, task_path=PILOT_QUERY / "task.json")
+        self.assertEqual(spec.checks[0].expected_sha256, digest)
+
+    def test_fixture_symlink_is_refused(self) -> None:
+        from drivine_runner.extract import ExtractionError, copy_fixture_tree
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root / "secret.txt"
+            outside.write_text("secret\n", encoding="utf-8")
+            fixture = root / "fixture"
+            fixture.mkdir()
+            os.symlink(outside, fixture / "linked.txt")
+            with self.assertRaises(ExtractionError) as ctx:
+                copy_fixture_tree(fixture, root / "dest")
+            self.assertIn("symlink", str(ctx.exception))
+            self.assertFalse((root / "dest" / "linked.txt").exists())
+
     def test_schema_rejects_path_traversal_outputs(self) -> None:
         from drivine_runner.schema import TaskSpecError, validate_task_dict
 

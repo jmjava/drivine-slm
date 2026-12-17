@@ -86,12 +86,17 @@ def _validate_checks(raw: Any) -> tuple[FileCheck, ...]:
         ctype = item.get("type")
         if ctype not in ("file_equals", "file_sha256"):
             raise TaskSpecError(f"checks[{i}].type must be file_equals or file_sha256")
-        path = validate_relative_path(_require_str(item, "path"), label="checks.path")
+        path = _safe_relative(_require_str(item, "path"), label="checks.path")
         sha = item.get("expected_sha256")
         content = item.get("expected_content")
         if ctype == "file_sha256":
-            if not isinstance(sha, str) or len(sha) != 64:
+            if (
+                not isinstance(sha, str)
+                or len(sha) != 64
+                or any(c not in "0123456789abcdefABCDEF" for c in sha)
+            ):
                 raise TaskSpecError(f"checks[{i}] requires expected_sha256 (64 hex chars)")
+            sha = sha.lower()
         if ctype == "file_equals":
             if not isinstance(content, str):
                 raise TaskSpecError(f"checks[{i}] requires expected_content string")
@@ -103,7 +108,18 @@ def _validate_checks(raw: Any) -> tuple[FileCheck, ...]:
                 expected_content=content if isinstance(content, str) else None,
             )
         )
+    try:
+        assert_no_duplicate_paths([check.path for check in out])
+    except PathSafetyError as exc:
+        raise TaskSpecError(str(exc).replace("duplicate output path", "duplicate check path")) from exc
     return tuple(out)
+
+
+def _safe_relative(path: str, *, label: str) -> str:
+    try:
+        return validate_relative_path(path, label=label)
+    except PathSafetyError as exc:
+        raise TaskSpecError(str(exc)) from exc
 
 
 def validate_task_dict(data: dict[str, Any], *, task_path: Path | None = None) -> TaskSpec:
@@ -141,13 +157,13 @@ def validate_task_dict(data: dict[str, Any], *, task_path: Path | None = None) -
     for i, entry in enumerate(raw_outputs):
         if not isinstance(entry, str):
             raise TaskSpecError(f"expected_output_files[{i}] must be a string")
-        try:
-            outputs.append(validate_relative_path(entry, label="expected_output_files"))
-        except PathSafetyError as exc:
-            raise TaskSpecError(str(exc)) from exc
-    assert_no_duplicate_paths(outputs)
+        outputs.append(_safe_relative(entry, label="expected_output_files"))
+    try:
+        assert_no_duplicate_paths(outputs)
+    except PathSafetyError as exc:
+        raise TaskSpecError(str(exc)) from exc
 
-    fixture_dir = validate_relative_path(_require_str(data, "fixture_dir"), label="fixture_dir")
+    fixture_dir = _safe_relative(_require_str(data, "fixture_dir"), label="fixture_dir")
 
     oracle = data["oracle_argv"]
     if not isinstance(oracle, list) or not oracle:
