@@ -185,8 +185,14 @@ def load_project_outputs(project_dir: Path, declared: tuple[str, ...]) -> dict[s
 
 
 def copy_fixture_tree(fixture_root: Path, dest: Path) -> None:
+    if fixture_root.is_symlink():
+        raise ExtractionError(f"fixture root is a symlink: {fixture_root}")
     if not fixture_root.exists():
         raise ExtractionError(f"fixture root does not exist: {fixture_root}")
+    if ".." in dest.parts:
+        raise ExtractionError(f"destination path contains '..': {dest}")
+    if dest.is_symlink():
+        raise ExtractionError(f"destination is a symlink: {dest}")
     if dest.exists() and any(dest.iterdir()):
         raise ExtractionError(f"destination is not empty: {dest}")
     dest.mkdir(parents=True, exist_ok=True)

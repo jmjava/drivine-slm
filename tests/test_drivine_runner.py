@@ -644,6 +644,57 @@ class TestDrivineRunner(unittest.TestCase):
         files = extract_fenced_files("```answer.txt\r\nhello\r\n```\r\n")
         self.assertEqual([item.path for item in files], ["answer.txt"])
 
+    def test_copy_fixture_tree_refuses_symlink_root(self) -> None:
+        from drivine_runner.extract import ExtractionError, copy_fixture_tree
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            real = root / "real-fixture"
+            real.mkdir()
+            (real / "a.txt").write_text("a\n", encoding="utf-8")
+            link = root / "fixture-link"
+            os.symlink(real, link, target_is_directory=True)
+            dest = root / "dest"
+            with self.assertRaises(ExtractionError) as ctx:
+                copy_fixture_tree(link, dest)
+            self.assertIn("symlink", str(ctx.exception))
+            self.assertFalse(dest.exists())
+
+    def test_copy_fixture_tree_refuses_symlink_destination(self) -> None:
+        from drivine_runner.extract import ExtractionError, copy_fixture_tree
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixture = root / "fixture"
+            fixture.mkdir()
+            (fixture / "a.txt").write_text("a\n", encoding="utf-8")
+            target = root / "real-dest"
+            target.mkdir()
+            dest = root / "dest-link"
+            os.symlink(target, dest, target_is_directory=True)
+            with self.assertRaises(ExtractionError) as ctx:
+                copy_fixture_tree(fixture, dest)
+            self.assertIn("symlink", str(ctx.exception))
+            self.assertEqual(list(target.iterdir()), [])
+            self.assertTrue(dest.is_symlink())
+
+    def test_copy_fixture_tree_refuses_destination_dotdot_segment(self) -> None:
+        from drivine_runner.extract import ExtractionError, copy_fixture_tree
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixture = root / "fixture"
+            fixture.mkdir()
+            (fixture / "a.txt").write_text("a\n", encoding="utf-8")
+            nested = root / "nested"
+            nested.mkdir()
+            dest = nested / ".." / "escaped"
+            self.assertIn("..", dest.parts)
+            with self.assertRaises(ExtractionError) as ctx:
+                copy_fixture_tree(fixture, dest)
+            self.assertIn("..", str(ctx.exception))
+            self.assertFalse((root / "escaped").exists())
+
     def test_copy_fixture_tree_refuses_missing_root(self) -> None:
         from drivine_runner.extract import ExtractionError, copy_fixture_tree
 
