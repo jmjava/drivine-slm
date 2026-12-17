@@ -4,7 +4,7 @@ import hashlib
 import json
 import tempfile
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from drivine_runner.constants import RUNNER_VERSION
@@ -127,7 +127,10 @@ def run_task(run_input: RunInput) -> dict[str, Any]:
             outputs = filter_declared_outputs(extracted, task.expected_output_files)
             result["stage"] = "extraction_markdown"
     except ExtractionError as exc:
-        result.update({"stage": "extraction", "failure_reason": str(exc)})
+        stage = "extraction"
+        if task.expected_output_files and "missing explicit file path" in str(exc):
+            stage = "task_validation"
+        result.update({"stage": stage, "failure_reason": str(exc)})
         return result
 
     try:
@@ -136,6 +139,13 @@ def run_task(run_input: RunInput) -> dict[str, Any]:
             copy_fixture_tree(task.fixture_path, project)
             for rel, content in outputs.items():
                 dest = project / rel
+                cursor = project
+                for part in PurePosixPath(rel).parent.parts:
+                    cursor = cursor / part
+                    if cursor.is_symlink():
+                        raise ExtractionError(
+                            f"refusing to write through symlink parent: {rel}"
+                        )
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(content, encoding="utf-8")
 

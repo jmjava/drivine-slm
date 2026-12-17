@@ -5,7 +5,11 @@ import os
 import subprocess
 from dataclasses import dataclass
 
-from drivine_runner.constants import ORACLE_ENV_ALLOWLIST, STDOUT_STDERR_PREVIEW_MAX
+from drivine_runner.constants import (
+    ORACLE_CAPTURE_MAX_BYTES,
+    ORACLE_ENV_ALLOWLIST,
+    STDOUT_STDERR_PREVIEW_MAX,
+)
 
 
 @dataclass(frozen=True)
@@ -37,7 +41,7 @@ def _preview(data: bytes) -> str:
     text = data.decode("utf-8", errors="replace")
     if len(text) <= STDOUT_STDERR_PREVIEW_MAX:
         return text
-    return text[: STDOUT_STDERR_PREVIEW_MAX] + "…"
+    return text[:STDOUT_STDERR_PREVIEW_MAX] + " [output was truncated]"
 
 
 def build_oracle_env() -> dict[str, str]:
@@ -51,7 +55,16 @@ def build_oracle_env() -> dict[str, str]:
     return env
 
 
+def _captured(data: bytes | None) -> bytes:
+    raw = data or b""
+    return raw[:ORACLE_CAPTURE_MAX_BYTES]
+
+
 def run_oracle(argv: tuple[str, ...], *, cwd: str, timeout_seconds: float) -> OracleResult:
+    if not argv:
+        raise ValueError("oracle argv must be non-empty")
+    if timeout_seconds <= 0:
+        raise ValueError("oracle timeout must be positive")
     try:
         proc = subprocess.run(
             list(argv),
@@ -65,16 +78,16 @@ def run_oracle(argv: tuple[str, ...], *, cwd: str, timeout_seconds: float) -> Or
         return OracleResult(
             exit_code=proc.returncode,
             timed_out=False,
-            stdout=proc.stdout or b"",
-            stderr=proc.stderr or b"",
+            stdout=_captured(proc.stdout),
+            stderr=_captured(proc.stderr),
             transport_error=None,
         )
     except subprocess.TimeoutExpired as exc:
         return OracleResult(
             exit_code=None,
             timed_out=True,
-            stdout=exc.stdout or b"" if exc.stdout else b"",
-            stderr=exc.stderr or b"" if exc.stderr else b"",
+            stdout=_captured(exc.stdout),
+            stderr=_captured(exc.stderr),
             transport_error=None,
         )
     except PermissionError as exc:

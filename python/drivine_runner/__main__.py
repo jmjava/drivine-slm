@@ -13,14 +13,29 @@ def _repo_pilot_dir() -> Path:
     return Path(__file__).resolve().parents[2] / "benchmarks" / "pilot"
 
 
-def cmd_validate(args: argparse.Namespace) -> int:
+def _validate_task_path(path: Path) -> int:
     try:
-        spec = load_task_spec(Path(args.task))
+        spec = load_task_spec(path)
     except TaskSpecError as exc:
         print(f"invalid: {exc}", file=sys.stderr)
         return 1
     print(f"ok: {spec.task_id} ({spec.area})")
     return 0
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    path = Path(args.task)
+    if path.is_dir():
+        tasks = sorted(path.glob("*/task.json"))
+        if not tasks:
+            print(f"invalid: no task.json files in {path}", file=sys.stderr)
+            return 1
+        failed = False
+        for task in tasks:
+            if _validate_task_path(task) != 0:
+                failed = True
+        return 1 if failed else 0
+    return _validate_task_path(path)
 
 
 def cmd_run(args: argparse.Namespace) -> int:

@@ -25,8 +25,17 @@ def _load_profile(profile_id: str) -> dict:
 
 
 def _load_rows(path: Path) -> list[dict]:
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    return [{"instruction": r["instruction"], "response": r["response"]} for r in raw]
+    text = path.read_text(encoding="utf-8")
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            raise ValueError(f"blank line {line_no}")
+    raw = json.loads(text)
+    rows: list[dict] = []
+    for index, row in enumerate(raw):
+        if not isinstance(row, dict):
+            raise ValueError(f"row {index} is not an object")
+        rows.append({"instruction": row["instruction"], "response": row["response"]})
+    return rows
 
 
 def main(argv: list[str] | None = None) -> None:

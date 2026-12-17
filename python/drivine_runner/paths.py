@@ -26,7 +26,7 @@ def _is_safe_relative(rel: str) -> bool:
 def validate_relative_path(path: str, *, label: str = "path") -> str:
     if not isinstance(path, str) or not path:
         raise PathSafetyError(f"{label} must be a non-empty string")
-    if not _is_safe_relative(path):
+    if "\x00" in path or not _is_safe_relative(path):
         raise PathSafetyError(f"unsafe {label}: {path!r}")
     return path
 
@@ -35,7 +35,7 @@ def resolve_under(base: Path, rel: str) -> Path:
     validate_relative_path(rel, label="path")
     base = base.resolve()
     target = (base / rel).resolve()
-    if not str(target).startswith(str(base) + os.sep) and target != base:
+    if target == base or not str(target).startswith(str(base) + os.sep):
         raise PathSafetyError(f"path escapes base: {rel!r}")
     return target
 

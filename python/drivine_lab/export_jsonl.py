@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from drivine_lab.paths import DEFAULT_JSONL, INSTRUCT_PATH
 
@@ -12,8 +13,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--output", type=str, default=str(DEFAULT_JSONL))
     args = parser.parse_args(argv)
 
-    rows = json.loads(open(args.input, encoding="utf-8").read())
-    with open(args.output, "w", encoding="utf-8") as fh:
+    output = Path(args.output)
+    if output.is_symlink():
+        raise SystemExit(f"refusing to write through symlink: {output}")
+    if output.exists():
+        raise SystemExit(f"refusing to overwrite existing output file: {output}")
+    rows = json.loads(Path(args.input).read_text(encoding="utf-8"))
+    with output.open("w", encoding="utf-8") as fh:
         for row in rows:
             fh.write(
                 json.dumps(

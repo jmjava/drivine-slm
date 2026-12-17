@@ -168,8 +168,14 @@ def validate_task_dict(data: dict[str, Any], *, task_path: Path | None = None) -
     oracle = data["oracle_argv"]
     if not isinstance(oracle, list) or not oracle:
         raise TaskSpecError("oracle_argv must be a non-empty array")
-    if not all(isinstance(x, str) and x for x in oracle):
+    if not all(isinstance(x, str) and x.strip() for x in oracle):
         raise TaskSpecError("oracle_argv entries must be non-empty strings")
+    if any("\n" in entry or "\r" in entry for entry in oracle):
+        raise TaskSpecError("oracle_argv entries must not contain a newline")
+    if Path(oracle[0]).is_absolute():
+        raise TaskSpecError(
+            "oracle_argv[0] must be a relative path inside the fixture"
+        )
     oracle_tuple = tuple(oracle)
 
     pins_raw = data["pins"]
@@ -178,17 +184,24 @@ def validate_task_dict(data: dict[str, Any], *, task_path: Path | None = None) -
     pin_unknown = set(pins_raw) - {"source", "package"}
     if pin_unknown:
         raise TaskSpecError(f"pins has unknown fields: {sorted(pin_unknown)}")
+    package = _require_str(pins_raw, "package")
+    if "\n" in package:
+        raise TaskSpecError("pins.package must not contain a newline")
     pins = TaskPins(
         source=_require_str(pins_raw, "source"),
-        package=_require_str(pins_raw, "package"),
+        package=package,
     )
 
     checks = _validate_checks(data["checks"])
 
+    task_id = _require_str(data, "task_id")
+    if any(ch in task_id for ch in ("/", " ", "\n")):
+        raise TaskSpecError("task_id must not contain a slash, space, or newline")
+
     spec = TaskSpec(
         raw_path=task_path or Path("task.json"),
         task_spec_version=version,
-        task_id=_require_str(data, "task_id"),
+        task_id=task_id,
         domain=domain,
         area=area,
         prompt=_require_str(data, "prompt"),
@@ -212,7 +225,11 @@ def validate_task_dict(data: dict[str, Any], *, task_path: Path | None = None) -
 def load_task_spec(path: Path) -> TaskSpec:
     path = path.resolve()
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise TaskSpecError(f"task file is not UTF-8: {path}") from exc
+    try:
+        data = json.loads(text)
     except json.JSONDecodeError as exc:
         raise TaskSpecError(f"invalid JSON in {path}: {exc}") from exc
     return validate_task_dict(data, task_path=path)
