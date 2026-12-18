@@ -1,0 +1,50 @@
+[
+  {
+    "id": "a001",
+    "topic": "persistence-manager",
+    "instruction": "Query people in a city with PersistenceManager. The Cypher lives in listPersons.cypher. Bind $city, cap the rows, and map each row to Person.",
+    "response": "val spec = QuerySpecification\n    .withStatement(stmtListPersons)\n    .bind(mapOf(\"city\" to city))\n    .limit(15)\n    .transform(Person::class.java)\n    .filter { it.isActive }\n\nreturn persistenceManager.query(spec)"
+  },
+  {
+    "id": "a002",
+    "topic": "persistence-manager",
+    "instruction": "Run a short Cypher string through PersistenceManager and map the rows to Person. Keep the filter in Kotlin after the query.",
+    "response": "val spec = QuerySpecification\n    .withStatement(\"MATCH (p:Person) WHERE p.createdBy = 'test' RETURN properties(p)\")\n    .transform(Person::class.java)\n    .filter { it.age != null && it.age < 30 }\n    .filter { it.isActive }\n\nreturn persistenceManager.query(spec)"
+  },
+  {
+    "id": "a003",
+    "topic": "persistence-manager",
+    "instruction": "Upsert a Person from a property map. One statement, one row back, mapped to Person.",
+    "response": "val statement = \"\"\"\n    MERGE (p:Person {uuid: $props.uuid})\n    SET p += $props\n    RETURN properties(p)\n\"\"\"\n\nreturn persistenceManager.getOne(\n    QuerySpecification\n        .withStatement(statement)\n        .bind(mapOf(\"props\" to props))\n        .transform(Person::class.java)\n)"
+  },
+  {
+    "id": "a004",
+    "topic": "object-manager",
+    "instruction": "Declare the model the object manager loads: a Person fragment, edge properties on WORKS_FOR, and a view rooted on the person.",
+    "response": "@NodeFragment(labels = [\"Person\", \"Mapped\"])\ndata class Person(\n    @NodeId val uuid: UUID,\n    val name: String,\n    val bio: String?\n)\n\n@RelationshipFragment\ndata class WorkHistory(\n    val startDate: LocalDate,\n    val role: String,\n    val target: Organization\n)\n\n@GraphView\ndata class PersonCareer(\n    @Root val person: Person,\n    @GraphRelationship(type = \"WORKS_FOR\")\n    val employmentHistory: List<WorkHistory>\n)"
+  },
+  {
+    "id": "a005",
+    "topic": "object-manager",
+    "instruction": "Load every PersonContext whose bio contains \"Lead\". Use the generated DSL, not hand-written Cypher.",
+    "response": "val leads = graphObjectManager.loadAll<PersonContext> {\n    where {\n        query.person.bio contains \"Lead\"\n    }\n}"
+  },
+  {
+    "id": "a006",
+    "topic": "object-manager",
+    "instruction": "Load one person's career, including the role stored on the WORKS_FOR edge.",
+    "response": "val aliceCareer = graphObjectManager.load(alice.toString(), PersonCareer::class.java)"
+  },
+  {
+    "id": "a007",
+    "topic": "object-manager",
+    "instruction": "Load people whose bio is absent.",
+    "response": "val peopleWithoutBio = graphObjectManager.loadAll<PersonContext> {\n    where {\n        query.person.bio.isNull()\n    }\n}"
+  },
+  {
+    "id": "a008",
+    "topic": "object-manager",
+    "instruction": "A view for a person and the organizations they work for. The relationship is outgoing WORKS_FOR.",
+    "response": "@GraphView\ndata class PersonContext(\n    @Root val person: Person,\n\n    @GraphRelationship(type = \"WORKS_FOR\", direction = Direction.OUTGOING)\n    val worksFor: List<Organization>\n)"
+  }
+]

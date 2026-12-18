@@ -1,0 +1,92 @@
+[
+  {
+    "id": "k001",
+    "topic": "overview",
+    "instruction": "What is Drivine?",
+    "response": "Drivine is a graph database client for TypeScript, Python, and the JVM. It maps graphs to objects by composition: you declare views made of node fragments and relationships, and Drivine writes the statement. It also exposes a PersistenceManager when you want to write Cypher yourself. The same storage format is shared across the three language clients."
+  },
+  {
+    "id": "k002",
+    "topic": "overview",
+    "instruction": "Which languages does Drivine support?",
+    "response": "Three first-class clients: TypeScript via npm package @liberation-data/drivine, Python via pip package drivine, and Java/Kotlin via Maven artifact org.drivine:drivine4j. They share object-manager semantics, stamps, and the on-disk / in-store format so a graph written in one language can be read from another."
+  },
+  {
+    "id": "k003",
+    "topic": "engines",
+    "instruction": "Which databases can Drivine talk to?",
+    "response": "Neo4j, Memgraph, FalkorDB, Amazon Neptune (through the low-level PersistenceManager), Postgres, Oracle (SQL/PGQ), and SQLite. On Postgres, Oracle and SQLite, Cypher you write is compiled to SQL over node and edge tables."
+  },
+  {
+    "id": "k004",
+    "topic": "object-manager",
+    "instruction": "What is the StatelessGraphObjectManager?",
+    "response": "It is Drivine's high-level API. You declare node fragments and graph views; the manager loads and saves them in one statement each, with no session cache and no lazy loading. Methods include loadAll, save, saveAll, patch, delete helpers, loadNearest for vectors, and loadMatching for full-text."
+  },
+  {
+    "id": "k005",
+    "topic": "views",
+    "instruction": "Explain NodeFragment versus GraphView in Drivine.",
+    "response": "A NodeFragment maps one node label and its properties. A GraphView composes fragments and relationships for a use case, with one Root fragment and zero or more Relationship fields. Prefer many focused views over one model that tries to serve every query."
+  },
+  {
+    "id": "k006",
+    "topic": "persistence-manager",
+    "instruction": "When should I use PersistenceManager instead of the object manager?",
+    "response": "Use PersistenceManager when you need custom Cypher that views cannot express cleanly—multi-hop path discovery, complex aggregations, or engine-specific clauses. Keep ordinary CRUD and view-shaped reads on the object manager so Drivine can generate portable statements."
+  },
+  {
+    "id": "k007",
+    "topic": "cypher-compiler",
+    "instruction": "What happens when I run Cypher against Postgres with Drivine?",
+    "response": "Drivine compiles the Cypher to SQL over the graph's node and edge tables and returns rows in the same shape a graph engine would. Unsupported constructs are refused by name before the store receives anything. Writes are applied whole or not at all."
+  },
+  {
+    "id": "k008",
+    "topic": "vector-search",
+    "instruction": "How does loadNearest work in Drivine?",
+    "response": "loadNearest runs approximate nearest-neighbour search on a fragment or view root embedding. Pass the query embedding and options such as topK and threshold. Hits come back as Scored pairs with a normalized similarity score that means the same thing on every supported engine."
+  },
+  {
+    "id": "k009",
+    "topic": "vector-search",
+    "instruction": "How are vector similarity scores normalized across engines?",
+    "response": "Higher always means more similar. For cosine indexes the score is (1 + cos) / 2, ranging from 1 for the same direction to 0 for the opposite. For Euclidean indexes the score is 1 / (1 + d²). Threshold therefore means the same across Neo4j, Memgraph, FalkorDB, Postgres, Oracle and SQLite."
+  },
+  {
+    "id": "k010",
+    "topic": "schema",
+    "instruction": "What schema features does Drivine manage?",
+    "response": "Range, uniqueness, vector and full-text indexes declared on your classes. At startup Drivine enforces them and can detect drift. Optimistic locking uses a NodeStamp shared across language clients so a save fails if the node changed since load."
+  },
+  {
+    "id": "k011",
+    "topic": "debugging",
+    "instruction": "My Cypher works on Neo4j but Drivine refuses it on Postgres. Why?",
+    "response": "The Cypher-to-SQL compiler supports a defined subset. Constructs it does not compile yet are refused by name before execution. Simplify the query, express it as an object-manager view, or run that statement only on a native graph engine."
+  },
+  {
+    "id": "k012",
+    "topic": "best-practice",
+    "instruction": "Give best practices for modeling with Drivine views.",
+    "response": "1) One view per use case. 2) Keep fragments small and reusable. 3) Put edge properties on RelationshipFragment. 4) Declare indexes next to fields that are filtered or embedded. 5) Prefer the DSL for portable filters; reserve PersistenceManager for path-heavy Cypher. 6) Load only the relationships the use case needs."
+  },
+  {
+    "id": "k013",
+    "topic": "compare",
+    "instruction": "How is Drivine different from using neo4j-driver alone?",
+    "response": "neo4j-driver executes Cypher you write against Neo4j. Drivine adds an object manager with typed views, a DSL, schema enforcement, stamps, vector/full-text helpers, and the same API across multiple engines—including compiling Cypher to SQL for Postgres, Oracle and SQLite—plus matching clients in Python and on the JVM."
+  },
+  {
+    "id": "k014",
+    "topic": "edge-cases",
+    "instruction": "What is a RelationshipFragment used for?",
+    "response": "It models properties on a relationship plus a TargetNode. Example: WorkHistory with role and organization. Use it when the edge carries data you need in the view, not only the neighbour node."
+  },
+  {
+    "id": "k015",
+    "topic": "cypher-compiler",
+    "instruction": "Which engines run Cypher as written versus compile it to SQL?",
+    "response": "Neo4j, Memgraph, FalkorDB, and Amazon Neptune (via PersistenceManager) run Cypher as written. On Postgres, Oracle (SQL/PGQ), and SQLite, Drivine compiles Cypher to SQL over node and edge tables and returns the same row shape."
+  }
+]

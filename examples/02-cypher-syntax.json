@@ -1,0 +1,86 @@
+[
+  {
+    "id": "c001",
+    "topic": "cypher",
+    "instruction": "Return the properties of the Person named by $name.",
+    "response": "MATCH (p:Person {name: $name}) RETURN properties(p)"
+  },
+  {
+    "id": "c002",
+    "topic": "cypher",
+    "instruction": "List every person name in order.",
+    "response": "MATCH (p:Person) RETURN p.name ORDER BY p.name"
+  },
+  {
+    "id": "c003",
+    "topic": "cypher",
+    "instruction": "Who does Keanu know, following KNOWS outgoing only?",
+    "response": "MATCH (:Person {name: 'Keanu'})-[:KNOWS]->(p) RETURN p.name"
+  },
+  {
+    "id": "c004",
+    "topic": "cypher",
+    "instruction": "Who is connected to Keanu by KNOWS in either direction? Order the names.",
+    "response": "MATCH (:Person {name: 'Keanu'})-[:KNOWS]-(p) RETURN p.name ORDER BY p.name"
+  },
+  {
+    "id": "c005",
+    "topic": "cypher",
+    "instruction": "Who acted in The Matrix in the role bound to $role?",
+    "response": "MATCH (p:Person)-[r:ACTED_IN {role: $role}]->(:Movie {title: 'The Matrix'}) RETURN p.name"
+  },
+  {
+    "id": "c006",
+    "topic": "cypher",
+    "instruction": "People who have an outgoing KNOWS or ACTED_IN to another Person. Distinct names, ordered.",
+    "response": "MATCH (p:Person)-[:KNOWS|ACTED_IN]->(:Person) RETURN DISTINCT p.name ORDER BY p.name"
+  },
+  {
+    "id": "c007",
+    "topic": "cypher",
+    "instruction": "Every person, and who they know. Keep the person when they know nobody.",
+    "response": "MATCH (p:Person) OPTIONAL MATCH (p)-[:KNOWS]->(f) RETURN p.name, f.name ORDER BY p.name"
+  },
+  {
+    "id": "c008",
+    "topic": "cypher",
+    "instruction": "People who acted in more than one movie, with the count, most movies first.",
+    "response": "MATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nWITH p, count(m) AS movies\nWHERE movies > 1\nRETURN { name: p.name, movies: movies }\nORDER BY movies DESC"
+  },
+  {
+    "id": "c009",
+    "topic": "cypher",
+    "instruction": "Movie titles in order, skipping the first $offset.",
+    "response": "MATCH (m:Movie) RETURN m.title ORDER BY m.title SKIP $offset LIMIT 5"
+  },
+  {
+    "id": "c010",
+    "topic": "cypher",
+    "instruction": "People in $city that this test created.",
+    "response": "MATCH (p:Person)\n  WHERE p.city = $city AND p.createdBy = 'test'\nRETURN properties(p)"
+  },
+  {
+    "id": "c011",
+    "topic": "cypher",
+    "instruction": "People with profession $profession that this test created.",
+    "response": "MATCH (p:Person)\n  WHERE p.profession = $profession AND p.createdBy = 'test'\nRETURN properties(p)"
+  },
+  {
+    "id": "c012",
+    "topic": "cypher",
+    "instruction": "Business partners whose name starts with $startsWith.",
+    "response": "MATCH (n:BusinessPartner)\n  WHERE n.name STARTS WITH $startsWith\nRETURN properties(n)"
+  },
+  {
+    "id": "c013",
+    "topic": "cypher",
+    "instruction": "The caller bound $name. Return nodes where n.a equals that parameter. Do not leave a parameter unbound.",
+    "response": "MATCH (n) WHERE n.a = $name RETURN n"
+  },
+  {
+    "id": "c014",
+    "topic": "cypher",
+    "instruction": "Page the nodes with SKIP. SKIP and LIMIT take a whole number of 0 or more, so do not use 1.5.",
+    "response": "MATCH (n) RETURN n SKIP 1"
+  }
+]
