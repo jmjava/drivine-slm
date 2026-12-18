@@ -33,7 +33,7 @@
     "id": "k006",
     "topic": "persistence-manager",
     "instruction": "When should I use PersistenceManager instead of the object manager?",
-    "response": "Use PersistenceManager when you need custom Cypher that views cannot express cleanly—multi-hop path discovery, complex aggregations, or engine-specific clauses. Keep ordinary CRUD and view-shaped reads on the object manager so Drivine can generate portable statements."
+    "response": "Use PersistenceManager when you need custom Cypher that views cannot express cleanly — multi-hop path discovery, complex aggregations, or engine-specific clauses. Keep ordinary CRUD and view-shaped reads on the object manager so Drivine can generate portable statements."
   },
   {
     "id": "k007",
@@ -75,7 +75,7 @@
     "id": "k013",
     "topic": "compare",
     "instruction": "How is Drivine different from using neo4j-driver alone?",
-    "response": "neo4j-driver executes Cypher you write against Neo4j. Drivine adds an object manager with typed views, a DSL, schema enforcement, stamps, vector/full-text helpers, and the same API across multiple engines—including compiling Cypher to SQL for Postgres, Oracle and SQLite—plus matching clients in Python and on the JVM."
+    "response": "neo4j-driver executes Cypher you write against Neo4j. Drivine adds an object manager with typed views, a DSL, schema enforcement, stamps, vector/full-text helpers, and the same API across multiple engines — including compiling Cypher to SQL for Postgres, Oracle and SQLite — plus matching clients in Python and on the JVM."
   },
   {
     "id": "k014",
