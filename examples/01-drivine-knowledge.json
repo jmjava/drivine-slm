@@ -88,5 +88,11 @@
     "topic": "cypher-compiler",
     "instruction": "Which engines run Cypher as written versus compile it to SQL?",
     "response": "Neo4j, Memgraph, FalkorDB, and Amazon Neptune (via PersistenceManager) run Cypher as written. On Postgres, Oracle (SQL/PGQ), and SQLite, Drivine compiles Cypher to SQL over node and edge tables and returns the same row shape."
+  },
+  {
+    "id": "k016",
+    "topic": "formatter",
+    "instruction": "What spacing does a Drivine formatter use around a dash?",
+    "response": "In prose, put one space on each side of a dash: write \"cleanly — multi-hop\", not \"cleanly—multi-hop\". In Cypher, keep a relationship tight, as in (a)-[:KNOWS]->(b). A line comment is two dashes and then one space: -- kept the row."
   }
 ]
