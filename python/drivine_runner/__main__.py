@@ -10,7 +10,7 @@ from drivine_runner.schema import TaskSpecError, load_task_spec
 
 def _repo_pilot_dir() -> Path:
     # python/drivine_runner/__main__.py -> repo root
-    return Path(__file__).resolve().parents[2] / "benchmarks" / "pilot"
+    return Path(__file__).resolve().parents[2] / "archive" / "pilot"
 
 
 def _validate_task_path(path: Path) -> int:
@@ -41,7 +41,11 @@ def cmd_validate(args: argparse.Namespace) -> int:
 def cmd_run(args: argparse.Namespace) -> int:
     answer_text: str | None = None
     if args.answer is not None:
-        answer_text = Path(args.answer).read_text(encoding="utf-8")
+        answer_path = Path(args.answer)
+        if answer_path.is_symlink():
+            print(f"refusing symlink answer path: {answer_path}", file=sys.stderr)
+            return 1
+        answer_text = answer_path.read_text(encoding="utf-8")
     project_dir = Path(args.project_dir) if args.project_dir else None
     result = run_task(
         RunInput(

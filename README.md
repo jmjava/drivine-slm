@@ -16,17 +16,17 @@ Training stays out of `slm-setup`. Delivery back into the bridge waits until a l
 
 Confirmatory **Part C** (Drivine) is pre-registered with Embabel **Part B** under one combined dose ladder on a **742-task** holdout (**371 Embabel + 371 Drivine**). The paper trains **one combined LoRA adapter** on admitted Embabel+Drivine examples drawn from a single ordered list at six nested prefixes (500 through 16,000). The sole confirmatory contrast is **16,000 vs 500** examples at training seed **20260227**; seeds **20260228** and **20260229** are mandatory robustness replications. Model S / M / L tags are chosen on **Embabel DEV only** and are reused for Drivine scoring. Normative protocol: [embabel-slm `docs/protocol/preregistration.md`](https://github.com/jmjava/embabel-slm/blob/main/docs/protocol/preregistration.md) (`study_id`: `two-domain-example-dose-v1`).
 
-This repo supplies the Drivine corpus, the **pilot executable runner** (`python/drivine_runner`, known-good/known-bad stdlib tasks + tests), and local lab tooling. **Confirmatory harness is incomplete:** Drivine package/JVM oracles, the ~20 pilot executable development set, the **371-task** confirmatory holdout, Ollama batch wiring, and **all confirmatory scored rows remain 0**. Pilot tasks under `benchmarks/pilot/` are for harness development only and must not support confirmatory claims.
+This repo supplies the Drivine corpus, the **pilot executable runner** (`python/drivine_runner`, known-good/known-bad stdlib tasks + tests), and local lab tooling. **Confirmatory harness is incomplete:** Drivine package/JVM oracles, the ~20 pilot executable development set, the **371-task** confirmatory holdout, Ollama batch wiring, and **all confirmatory scored rows remain 0**. Pilot tasks under `archive/pilot/` are the old harness set. They are not the next exam.
 
 `data/drivine_instruct.json` (100 pairs) is **training/DEV only**; it is excluded from the confirmatory holdout by the same near-duplicate rule and is not a scored benchmark.
 
 ### Pilot harness (executable tasks)
 
 ```bash
-PYTHONPATH=python python -m drivine_runner validate --task benchmarks/pilot/pilot-query-001/task.json
+PYTHONPATH=python python -m drivine_runner validate --task archive/pilot/pilot-query-001/task.json
 PYTHONPATH=python python -m drivine_runner run \
-  --task benchmarks/pilot/pilot-query-001/task.json \
-  --answer benchmarks/pilot/pilot-query-001/answers/good.md
+  --task archive/pilot/pilot-query-001/task.json \
+  --answer archive/pilot/pilot-query-001/answers/good.md
 PYTHONPATH=python python -m drivine_runner self-test
 ```
 
@@ -83,7 +83,7 @@ Details: [`python/README.md`](python/README.md).
 | `src/` | Next.js investigation UI |
 | `data/` | Concepts, instruction pairs, AMD profiles |
 | `python/` | LoRA train / infer / AMD probe / Drivine seed / `drivine_runner` harness |
-| `benchmarks/pilot/` | Stdlib-only pilot tasks (not the 371-task holdout) |
+| `archive/pilot/` | Old stdlib pilot tasks. Not the next exam. |
 | `outputs/` | Adapter checkpoints (gitignored) |
 
 ## Standing rules

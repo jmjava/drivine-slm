@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-PILOT_QUERY = REPO / "benchmarks" / "pilot" / "pilot-query-001"
-PILOT_TIMEOUT = REPO / "benchmarks" / "pilot" / "pilot-timeout-001"
+PILOT_QUERY = REPO / "archive" / "pilot" / "pilot-query-001"
+PILOT_TIMEOUT = REPO / "archive" / "pilot" / "pilot-timeout-001"
 
 
 class TestDrivineRunner(unittest.TestCase):
@@ -148,6 +148,68 @@ class TestDrivineRunner(unittest.TestCase):
         with self.assertRaises(TaskSpecError) as ctx:
             validate_task_dict(data, task_path=PILOT_QUERY / "task.json")
         self.assertIn("relative path inside the fixture", str(ctx.exception))
+
+    def test_load_task_spec_refuses_symlink_task_path(self) -> None:
+        from drivine_runner.schema import TaskSpecError, load_task_spec
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "real-task.json"
+            target.write_bytes(b"\xff\xfe")
+            link = root / "task-link.json"
+            os.symlink(target, link)
+            with self.assertRaises(TaskSpecError) as ctx:
+                load_task_spec(link)
+            self.assertIn("symlink", str(ctx.exception))
+            self.assertNotIn("UTF-8", str(ctx.exception))
+
+            missing = root / "missing.json"
+            with self.assertRaises(FileNotFoundError):
+                load_task_spec(missing)
+
+            bad = root / "bad.json"
+            bad.write_bytes(b"\xff\xfe")
+            with self.assertRaises(TaskSpecError) as ctx:
+                load_task_spec(bad)
+            self.assertIn("UTF-8", str(ctx.exception))
+
+    def test_require_number_rejects_nonfinite_timeout(self) -> None:
+        from drivine_runner.schema import TaskSpecError, validate_task_dict
+
+        for timeout in (float("nan"), float("inf"), float("-inf")):
+            data = json.loads((PILOT_QUERY / "task.json").read_text(encoding="utf-8"))
+            data["timeout_seconds"] = timeout
+            with self.assertRaises(TaskSpecError) as ctx:
+                validate_task_dict(data, task_path=PILOT_QUERY / "task.json")
+            self.assertIn("finite", str(ctx.exception))
+
+        data = json.loads((PILOT_QUERY / "task.json").read_text(encoding="utf-8"))
+        data["timeout_seconds"] = 1.5
+        spec = validate_task_dict(data, task_path=PILOT_QUERY / "task.json")
+        self.assertEqual(spec.timeout_seconds, 1.5)
+
+    def test_schema_rejects_oracle_argv_backslash_or_parent_segment(self) -> None:
+        from drivine_runner.schema import TaskSpecError, validate_task_dict
+
+        unsafe = (
+            "bin\\oracle.sh",
+            "..\\oracle.sh",
+            "../oracle.sh",
+            "bin/../oracle.sh",
+            "..",
+        )
+        for command in unsafe:
+            data = json.loads((PILOT_QUERY / "task.json").read_text(encoding="utf-8"))
+            data["oracle_argv"] = [command, "oracle_check.py"]
+            with self.assertRaises(TaskSpecError) as ctx:
+                validate_task_dict(data, task_path=PILOT_QUERY / "task.json")
+            self.assertIn("relative path inside the fixture", str(ctx.exception))
+
+        for command in ("oracle.sh", "bin/oracle.sh", "my..script.sh"):
+            data = json.loads((PILOT_QUERY / "task.json").read_text(encoding="utf-8"))
+            data["oracle_argv"] = [command]
+            spec = validate_task_dict(data, task_path=PILOT_QUERY / "task.json")
+            self.assertEqual(spec.oracle_argv, (command,))
 
     def test_schema_rejects_task_id_with_slash_space_or_newline(self) -> None:
         from drivine_runner.schema import TaskSpecError, validate_task_dict
